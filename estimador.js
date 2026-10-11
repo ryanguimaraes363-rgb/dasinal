@@ -690,9 +690,14 @@
     return "baixa";
   }
 
+  function temMotorista(g) { return g.membros.some(function (m) { return m.mem.motorista; }); }
+
   // O grupo tem evidência suficiente para aparecer no mapa?
   function exibivel(g, agora, cfg) {
     if (g.membros.length < cfg.MIN_PASSAGEIROS_EXIBIR) return false;
+    // O motorista está no ônibus do começo ao fim e a conta dele foi conferida:
+    // não precisa esperar 2 minutos nem parar num ponto, como o passageiro sozinho.
+    if (temMotorista(g)) return true;
     // Continua sendo um ônibus que já estava no mapa com estas pessoas.
     if (g.anterior && g.porMembros) return true;
     var algumAndou = g.membros.some(function (m) { return m.mem.andou; });
@@ -786,6 +791,8 @@
     Object.keys(porViagem).forEach(function (id) {
       var lista = porViagem[id].sort(function (a, b) { return a.t - b.t; });
       var mem = estado.viagens[id] || (estado.viagens[id] = novaMemoria(lista[0].t));
+      // Viagem de MOTORISTA (conta liberada por código da empresa): vale sozinha, na hora.
+      if (lista.some(function (a) { return a.motorista; })) mem.motorista = true;
       var trilha = montarTrilha(rota, lista, mem, cfg, agora);
       trilha.forEach(function (r) {
         diagnostico.amostras++;
@@ -831,16 +838,19 @@
       var primeiroVisto = o ? o.primeiroVistoEm : agora;
       var score = pontuar(g.r, agora - primeiroVisto);
       var confianca = classificar(score, g.r.n, cfg, o ? o.confianca : null);
+      // Com o motorista no grupo a posição é de fonte conferida: confiança alta.
+      var fonte = temMotorista(g) ? "motorista" : "passageiros";
+      if (fonte === "motorista") confianca = "alta";
       var id = o ? o.id : (cfg.gerarId ? cfg.gerarId() : idPadrao(agora));
       var sentido = g.sentido || (o ? o.sentido : 0);
       var membros = g.membros.map(function (m) { return m.id; });
 
       novosOnibus.push({
         id: id, s: s, sExib: sExib, v: g.r.v, sentido: sentido, t: agora, ultimaAmostraEm: g.r.ultimaAmostra,
-        primeiroVistoEm: primeiroVisto, membros: membros, score: score, confianca: confianca, qtd: g.r.n
+        primeiroVistoEm: primeiroVisto, membros: membros, score: score, confianca: confianca, qtd: g.r.n, fonte: fonte
       });
       internoS[id] = s;
-      saida.push(formatarOnibus(rota, id, sExib, g.r.v, sentido, confianca, score, g.r.n, agora, g.r.ultimaAmostra, primeiroVisto, false));
+      saida.push(formatarOnibus(rota, id, sExib, g.r.v, sentido, confianca, score, g.r.n, agora, g.r.ultimaAmostra, primeiroVisto, false, fonte));
       g.membros.forEach(function (m) { m.noOnibus = id; });
     });
 
@@ -854,7 +864,7 @@
       novosOnibus.push(o);
       internoS[o.id] = previsto(rota, o, agora, cfg);
       saida.push(formatarOnibus(rota, o.id, previstoExib(rota, o, agora, cfg), o.v, o.sentido, "baixa",
-        Math.round(o.score * 0.5), o.qtd, o.t, o.ultimaAmostraEm, o.primeiroVistoEm, true));
+        Math.round(o.score * 0.5), o.qtd, o.t, o.ultimaAmostraEm, o.primeiroVistoEm, true, o.fonte));
     });
 
     // ---------- Situação de cada viagem ----------
@@ -930,7 +940,7 @@
     };
   }
 
-  function formatarOnibus(rota, id, s, v, sentido, confianca, score, n, atualizadoEm, ultimaAmostraEm, primeiroVistoEm, desatualizado) {
+  function formatarOnibus(rota, id, s, v, sentido, confianca, score, n, atualizadoEm, ultimaAmostraEm, primeiroVistoEm, desatualizado, fonte) {
     var pos = posicaoEm(rota, s);
     var direcao = rumoEm(rota, s);
     if (sentido === -1) direcao = (direcao + 180) % 360;
@@ -941,7 +951,8 @@
       direcao: Math.round(direcao),
       confianca: confianca, score: score, qtdPassageiros: n,
       atualizadoEm: atualizadoEm, ultimaAmostraEm: ultimaAmostraEm, primeiroVistoEm: primeiroVistoEm,
-      desatualizado: desatualizado
+      desatualizado: desatualizado,
+      fonte: fonte || "passageiros" // "motorista" quando a posição vem de uma conta de motorista
     };
   }
 

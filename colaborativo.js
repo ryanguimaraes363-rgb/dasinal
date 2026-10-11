@@ -124,6 +124,7 @@ window.DaSinalColaborativo = (function () {
       confianca: o.confianca,
       score: o.score,
       qtdPassageiros: o.qtdPassageiros,
+      fonte: o.fonte || "passageiros",
       desatualizado: o.desatualizado,
       proximoPonto: proximoPonto(c, o)
     };
@@ -237,10 +238,11 @@ window.DaSinalColaborativo = (function () {
   // Mesma forma que as funções do servidor (RPCs no Supabase, mais abaixo).
 
   var viagens = {
-    iniciar: function (linha) {
+    // opcoes.motorista: viagem de uma conta de motorista (só na demonstração, por enquanto).
+    iniciar: function (linha, opcoes) {
       return obterCentral(linha).then(function (c) {
         var id = novoId();
-        c.viagens[id] = { inicio: Date.now(), fim: null, situacao: null, ouvintes: [] };
+        c.viagens[id] = { inicio: Date.now(), fim: null, situacao: null, ouvintes: [], motorista: !!(opcoes && opcoes.motorista) };
         centralDaViagem[id] = c;
         return { viagemId: id };
       });
@@ -258,7 +260,7 @@ window.DaSinalColaborativo = (function () {
       lote.forEach(function (a) {
         if (a.t > agora + 5000 || a.t < agora - 120000 || !(a.precisao <= 100)) return;
         c.reais.push({ viagem_id: viagemId, lat: a.lat, lng: a.lng, precisao: a.precisao,
-          velocidade: a.velocidade, direcao: a.direcao, t: a.t });
+          velocidade: a.velocidade, direcao: a.direcao, t: a.t, motorista: v.motorista });
       });
       return Promise.resolve({ encerrada: null, situacao: v.situacao });
     },

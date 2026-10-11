@@ -265,6 +265,7 @@
     S.viagem.aoMudar(function (v, ev) {
       // Sem viagemId: terminou antes de o servidor criar a viagem (ex.: permissão negada).
       if (!ev || ev.tipo !== "fim" || !ev.viagemId || ev.motivo === "consentimento_revogado") return;
+      if (ev.motorista) return; // turno de motorista não entra nos pontos de passageiro
       backend.pontuar(ev);
     });
   }

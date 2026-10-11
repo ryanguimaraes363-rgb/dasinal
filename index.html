@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="estilos.css?v=71576dd1">
+<link rel="stylesheet" href="estilos.css?v=aba3c0e9">
 </head>
 <body>
 
@@ -198,6 +198,7 @@
           <a class="menu-item" href="#/linhas/favoritas"><span data-icone="coracaoCheio" data-tam="20"></span><span>Minhas linhas favoritas</span><em id="perfil-qtd-fav"></em><span data-icone="avancar" data-tam="18"></span></a>
           <a class="menu-item" href="#/alarme"><span data-icone="sino" data-tam="20"></span><span>Meu alarme de ponto</span><em id="perfil-alarme"></em><span data-icone="avancar" data-tam="18"></span></a>
           <a class="menu-item" href="#/pontos"><span data-icone="pin" data-tam="20"></span><span>Pontos de ônibus</span><span data-icone="avancar" data-tam="18"></span></a>
+          <a class="menu-item" id="menu-motorista" href="#/motorista" hidden><span data-icone="bus" data-tam="20"></span><span>Sou motorista</span><em id="perfil-motorista"></em><span data-icone="avancar" data-tam="18"></span></a>
           <button type="button" class="menu-item" id="btn-convidar"><span data-icone="grupo" data-tam="20"></span><span>Convidar um amigo</span><span data-icone="avancar" data-tam="18"></span></button>
           <button type="button" class="menu-item" id="btn-jogo"><span data-icone="bus" data-tam="20"></span><span>Jogo do motorista</span><em id="perfil-jogo"></em><span data-icone="avancar" data-tam="18"></span></button>
           <button type="button" class="menu-item" id="btn-instalar" hidden><span data-icone="casa" data-tam="20"></span><span>Colocar o Dá sinal na tela inicial</span><span data-icone="avancar" data-tam="18"></span></button>
@@ -228,6 +229,18 @@
     </section>
 
     <!-- Trocar pontos por cupons (lojas parceiras; no piloto, fictícias) -->
+    <!-- Área do motorista (por enquanto só na demonstração) -->
+    <section class="tela" id="tela-motorista" hidden aria-labelledby="titulo-motorista">
+      <header class="cabeca">
+        <div class="cabeca-miolo cabeca-nav">
+          <button type="button" class="btn-icone claro js-voltar" aria-label="Voltar"><span data-icone="voltar" data-tam="24"></span></button>
+          <div class="cabeca-centro"><h1 id="titulo-motorista">Área do motorista</h1></div>
+          <span class="btn-icone-vazio"></span>
+        </div>
+      </header>
+      <div class="conteudo" id="motorista-conteudo"></div>
+    </section>
+
     <section class="tela" id="tela-cupons" hidden aria-labelledby="titulo-cupons">
       <header class="cabeca">
         <div class="cabeca-miolo cabeca-nav">
@@ -423,19 +436,19 @@
 <script src="icones.js?v=c6fb60d7"></script>
 <script src="rotas.js?v=94db1ab8"></script>
 <script src="servicos.js?v=6aa28e8a"></script>
-<script src="estimador.js?v=f0b356eb"></script>
+<script src="estimador.js?v=7eac2f55"></script>
 <script src="simulador-passageiros.js?v=ed2d550f"></script>
 <script src="deslize.js?v=4e68317b"></script>
-<script src="colaborativo.js?v=b9115d2b"></script>
-<script src="viagem.js?v=0ba26e17"></script>
+<script src="colaborativo.js?v=206aef59"></script>
+<script src="viagem.js?v=2d94b9de"></script>
 <script src="regras-pontos.js?v=27d364d1"></script>
-<script src="gamificacao.js?v=d01f1cd2"></script>
+<script src="gamificacao.js?v=c08c9bc9"></script>
 <script src="avisos.js?v=6a6b8bd8"></script>
 <script src="conta.js?v=34ad6d16"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="cupons.js?v=57390c58"></script>
 <script src="jogo.js?v=494ee20f"></script>
-<script src="app.js?v=84ffbcc1"></script>
+<script src="app.js?v=6d91ce52"></script>
 <script src="diagnostico-gps.js?v=49abd961"></script>
 <script src="assistente.js?v=d9b3173b"></script>
 </body>

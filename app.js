@@ -143,9 +143,10 @@
   var telas = {
     home: $("#tela-home"), linhas: $("#tela-linhas"), linha: $("#tela-linha"), mapa: $("#tela-mapa"),
     pontos: $("#tela-pontos"), perfil: $("#tela-perfil"), alarme: $("#tela-alarme"),
-    "meus-pontos": $("#tela-meus-pontos"), conta: $("#tela-conta"), cupons: $("#tela-cupons")
+    "meus-pontos": $("#tela-meus-pontos"), conta: $("#tela-conta"), cupons: $("#tela-cupons"),
+    motorista: $("#tela-motorista")
   };
-  var NAV_DA_TELA = { linha: "linhas", alarme: "perfil", "meus-pontos": "perfil", conta: "perfil", cupons: "perfil" };
+  var NAV_DA_TELA = { linha: "linhas", alarme: "perfil", "meus-pontos": "perfil", conta: "perfil", cupons: "perfil", motorista: "perfil" };
   var telaAtual = null;
   var versaoTela = 0;
   var cancelarTela = [];
@@ -424,7 +425,8 @@
     var caixa = el("div", {}, el("strong", { text: "Linha " + linha.numero }), el("br"), document.createTextNode(linha.nome));
     if (o && o.confianca) {
       caixa.append(el("br"), el("small", {
-        text: "Posição estimada · confiança " + ROTULO_CONFIANCA[o.confianca] + " · " + textoPassageiros(o.qtdPassageiros) +
+        text: (o.fonte === "motorista" ? "Posição do motorista" : "Posição estimada") + " · confiança " + ROTULO_CONFIANCA[o.confianca] +
+          (o.fonte === "motorista" ? "" : " · " + textoPassageiros(o.qtdPassageiros)) +
           (o.desatualizado ? " · sem dados novos" : "")
       }));
     }
@@ -596,7 +598,7 @@
       preencher(refs.confianca,
         el("span", { class: "pill conf-" + pos.confianca }, el("i", { class: "conf-barras", "aria-hidden": "true" }),
           "Confiança " + ROTULO_CONFIANCA[pos.confianca]),
-        el("span", { text: "Estimada com " + textoPassageiros(pos.qtdPassageiros) }),
+        el("span", { text: pos.fonte === "motorista" ? "Posição do motorista" : "Estimada com " + textoPassageiros(pos.qtdPassageiros) }),
         outros > 0 ? el("span", { text: "+ " + outros + (outros === 1 ? " outro ônibus" : " outros ônibus") + " no mapa" }) : null);
     }
     if (pos.proximoPonto) {
@@ -1107,7 +1109,7 @@
     function desenhar(v) {
       var aqui = mesmaLinha(v, linha);
       b.className = "btn btn-bloco btn-viagem " + (aqui ? "btn-contorno" : "btn-amarelo");
-      b.replaceChildren(icone(aqui ? "sair" : "sinal", 20), aqui ? "Saí do ônibus" : "Estou neste ônibus");
+      b.replaceChildren(icone(aqui ? "sair" : "sinal", 20), aqui ? (v.motorista ? "Encerrar turno" : "Saí do ônibus") : "Estou neste ônibus");
     }
     b.addEventListener("click", function () {
       if (mesmaLinha(S.viagem.atual(), linha)) S.viagem.encerrar("usuario");
@@ -1182,6 +1184,7 @@
     if (v.estadoGps === "procurando") return "Procurando o sinal de GPS…" + sufixo;
     if (v.estadoGps === "impreciso") return "GPS impreciso" + (v.precisao ? " (±" + v.precisao + " m)" : "") +
       ". Aguardando melhorar: fique perto da janela." + sufixo;
+    if (v.motorista) return (s && s.onibusId ? "Seu ônibus está no mapa para os passageiros." : "Colocando o seu ônibus no mapa…") + sufixo;
     if (!v.viagemId) return "Começando a compartilhar…" + sufixo;
     if (!s) return "Enviando sua localização…" + sufixo;
     if (s.onibusId && v.onibus) {
@@ -1200,12 +1203,129 @@
     document.body.classList.toggle("com-viagem", !!v);
     faixa.hidden = !v;
     if (!v) return;
-    $("#faixa-titulo").textContent = "Compartilhando na linha " + v.linhaNumero;
+    $("#faixa-titulo").textContent = (v.motorista ? "Turno na linha " : "Compartilhando na linha ") + v.linhaNumero;
+    // Motorista: sem jogo (não se mexe no celular dirigindo) e o botão encerra o turno.
+    $("#faixa-jogo").hidden = !!v.motorista;
+    $("#faixa-sair").lastChild.textContent = v.motorista ? "Encerrar turno" : "Saí do ônibus";
     $("#faixa-status").textContent = textoSituacaoViagem(v);
     $("#faixa-link").setAttribute("href", "#/mapa/" + v.linhaId);
   }
 
   $("#faixa-sair").addEventListener("click", function () { S.viagem.encerrar("usuario"); });
+
+  // ---------- Motorista: o ônibus no mapa desde o primeiro ponto ----------
+  // Uma conta de motorista vale sozinha (confiança alta, selo "Posição do motorista"):
+  // resolve o mapa vazio quando nenhum passageiro está compartilhando.
+  // Quem é motorista é decidido por um CÓDIGO DE CONVITE entregue pela empresa:
+  // o app não pede nem guarda documento (CLT, crachá).
+  // POR ENQUANTO SÓ NA DEMONSTRAÇÃO: no servidor ainda faltam a tabela de códigos e
+  // a regra no estimador de lá; e, como site, a localização para com a tela
+  // bloqueada, o que para o motorista só se resolve com o aplicativo Android.
+  var MOTORISTA_DISPONIVEL = S.modo === "demo";
+  var CHAVE_MOTORISTA = "dasinal.motorista";
+  var CODIGO_DEMO = "DEMO-2026";
+
+  function registrarTurno(evento) {
+    var m = lerLocal(CHAVE_MOTORISTA, null);
+    if (!m) return;
+    m.turnos = (m.turnos || 0) + 1;
+    m.minutos = (m.minutos || 0) + Math.round((evento.duracaoMs || 0) / 60000);
+    gravarLocal(CHAVE_MOTORISTA, m);
+  }
+
+  function abrirMotorista() {
+    mostrarTela("motorista");
+    desenharMotorista();
+  }
+
+  function desenharMotorista() {
+    var caixa = $("#motorista-conteudo");
+    if (!MOTORISTA_DISPONIVEL) {
+      preencher(caixa, el("p", { class: "vazio", text: "A área do motorista ainda não está disponível." }));
+      return;
+    }
+    var conta = lerLocal(CHAVE_MOTORISTA, null);
+    var v = S.viagem.atual();
+
+    // 1) Ainda não ativou: pede o código de convite.
+    if (!conta) {
+      var campo = el("input", { type: "text", id: "motorista-codigo", autocomplete: "off", autocapitalize: "characters", placeholder: "Código de convite", maxlength: "20" });
+      var erro = el("p", { class: "av-erro", hidden: "" });
+      var form = el("form", { class: "motorista-form" },
+        el("label", { for: "motorista-codigo", text: "Código entregue pela empresa" }), campo, erro,
+        el("button", { type: "submit", class: "btn btn-amarelo btn-bloco", text: "Ativar área do motorista" }));
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (campo.value.trim().toUpperCase() !== CODIGO_DEMO) {
+          erro.textContent = "Código não reconhecido. Confira com a empresa.";
+          erro.hidden = false;
+          return;
+        }
+        gravarLocal(CHAVE_MOTORISTA, { desde: Date.now(), turnos: 0, minutos: 0 });
+        S.viagem.registrarConsentimento(); // o motorista autoriza a localização ao ativar
+        avisar("Área do motorista ativada.");
+        desenharMotorista();
+      });
+      preencher(caixa,
+        el("div", { class: "card motorista-card" },
+          el("h2", { text: "Coloque o seu ônibus no mapa" }),
+          el("p", { text: "Com o motorista compartilhando, o ônibus aparece para os passageiros desde o primeiro ponto, sem depender de ninguém." }),
+          el("ul", { class: "motorista-lista" },
+            el("li", { text: "Um toque no início do turno, com o ônibus parado. Depois o celular fica guardado." }),
+            el("li", { text: "Só a posição do ônibus aparece no mapa, nunca o seu nome." }),
+            el("li", { text: "Quem libera é a empresa, com um código. Não pedimos documento." })),
+          form),
+        el("p", { class: "nota", text: "Demonstração: use o código " + CODIGO_DEMO + ". No aplicativo de verdade, cada motorista recebe o seu código da empresa." }));
+      return;
+    }
+
+    // 2) Turno em andamento: tela parada, um botão só.
+    if (v && v.motorista) {
+      var min = Math.max(0, Math.round((Date.now() - v.inicio) / 60000));
+      var encerrar = el("button", { type: "button", class: "btn btn-contorno btn-bloco", text: "Encerrar turno" });
+      encerrar.addEventListener("click", function () { S.viagem.encerrar("usuario"); });
+      preencher(caixa,
+        el("div", { class: "card motorista-card em-turno" },
+          el("span", { class: "motorista-vivo" }, el("i", { class: "ponto-vivo" }), "Turno em andamento"),
+          el("h2", { text: "Linha " + v.linhaNumero }),
+          el("p", { class: "motorista-status", role: "status", text: textoSituacaoViagem(v) }),
+          el("p", { class: "motorista-tempo", text: min < 1 ? "Começou agora" : "Há " + min + " min" }),
+          encerrar),
+        el("p", { class: "motorista-aviso" }, icone("alerta", 20), "Não mexa no celular dirigindo. O app cuida do resto."));
+      return;
+    }
+
+    // 3) Ativo, sem turno: escolhe a linha e inicia.
+    carregarLinhas().then(function (linhas) {
+      if (telaAtual !== "motorista") return;
+      var escolha = el("select", { id: "motorista-linha" });
+      linhas.forEach(function (l) { escolha.append(el("option", { value: String(l.id), text: l.numero + " · " + l.nome })); });
+      var iniciar = el("button", { type: "button", class: "btn btn-amarelo btn-bloco motorista-iniciar", text: "Iniciar turno" });
+      iniciar.addEventListener("click", function () {
+        if (S.viagem.atual()) { avisar("Encerre a viagem em andamento antes de iniciar o turno.", true); return; }
+        var linha = acharLinha(linhas, escolha.value);
+        S.viagem.iniciar(linha, { simularGps: true, motorista: true }).then(function () {}, function () {
+          avisar("Não foi possível iniciar o turno agora. Tente de novo.", true);
+        });
+      });
+      var sairDoModo = el("button", { type: "button", class: "link-botao", text: "Sair da área do motorista neste aparelho" });
+      sairDoModo.addEventListener("click", function () {
+        if (!window.confirm("Sair da área do motorista? Para voltar, será preciso o código de novo.")) return;
+        try { window.localStorage.removeItem(CHAVE_MOTORISTA); } catch (e) { /* segue */ }
+        desenharMotorista();
+      });
+      preencher(caixa,
+        el("div", { class: "card motorista-card" },
+          el("h2", { text: "Pronto para o turno" }),
+          el("label", { for: "motorista-linha", text: "Linha de hoje" }), escolha, iniciar,
+          el("p", { class: "motorista-aviso" }, icone("alerta", 20), "Toque com o ônibus parado. Depois, guarde o celular.")),
+        el("div", { class: "card motorista-card motorista-numeros" },
+          el("div", {}, el("strong", { text: String(conta.turnos || 0) }), el("span", { text: (conta.turnos === 1 ? "turno" : "turnos") + " compartilhados" })),
+          el("div", {}, el("strong", { text: String(conta.minutos || 0) }), el("span", { text: "minutos com o ônibus no mapa" }))),
+        el("p", { class: "nota", text: "Demonstração: o turno usa a localização simulada de um ônibus. O benefício do motorista é combinado com a empresa, separado dos pontos dos passageiros." }),
+        el("p", {}, sairDoModo));
+    });
+  }
 
   // ---------- Jogo do motorista (jogo.js): só durante uma viagem compartilhada ----------
   // É o motivo para a pessoa ficar com o app aberto; a coleta continua por baixo do jogo.
@@ -1214,6 +1334,7 @@
     if (!J) return;
     var v = S.viagem.atual();
     if (!v) { avisar("O jogo fica disponível durante a viagem. Toque em “Estou neste ônibus” em uma linha para jogar.", true); return; }
+    if (v.motorista) { avisar("O jogo não fica disponível durante o turno do motorista.", true); return; }
     J.abrir();
     J.viagem(v, textoSituacaoViagem(v));
   }
@@ -1232,18 +1353,23 @@
     if (J) J.viagem(v, v ? textoSituacaoViagem(v) : null); // viagem acabou: o jogo fecha sozinho
     if (v && v.viagemId && v.estadoGps === "ok" && agradecida !== v.viagemId) {
       agradecida = v.viagemId;
-      dicaDoJogo();
+      if (!v.motorista) dicaDoJogo();
       // Viagem retomada: o aviso de "continuando" já apareceu ao abrir o app.
-      if (!v.retomada) avisar("Obrigado! Sua localização está ajudando a mostrar o ônibus da linha " + v.linhaNumero + ". Mantenha o app aberto.");
+      if (v.motorista) avisar("Turno iniciado na linha " + v.linhaNumero + ". Pode guardar o celular: não mexa nele dirigindo.");
+      else if (!v.retomada) avisar("Obrigado! Sua localização está ajudando a mostrar o ônibus da linha " + v.linhaNumero + ". Mantenha o app aberto.");
     }
     if (evento && evento.tipo === "fim" && evento.motivo === "permissao_negada") {
       // Em vez de um aviso que some: o passo a passo para liberar.
       permissaoLoc = "denied";
       lerPermissaoLoc();
       abrirAjudaLocalizacao();
+    } else if (evento && evento.tipo === "fim" && evento.motorista && evento.motivo === "usuario") {
+      avisar("Turno encerrado. Obrigado por colocar o ônibus no mapa.");
     } else if (evento && evento.tipo === "fim" && FIM_VIAGEM[evento.motivo]) {
       avisar(FIM_VIAGEM[evento.motivo], evento.motivo !== "usuario");
     }
+    if (evento && evento.tipo === "fim" && evento.motorista) registrarTurno(evento);
+    if (telaAtual === "motorista") desenharMotorista();
     if (telaAtual === "perfil") atualizarPerfilConsentimento();
   });
 
@@ -1484,6 +1610,9 @@
     $("#perfil-qtd-fav").textContent = favoritos.length ? String(favoritos.length) : "";
     $("#perfil-alarme").textContent = alarme && alarme.ativo ? "Ativo" : "";
     $("#perfil-jogo").textContent = J && J.recorde() ? "Recorde: " + J.recorde() : "";
+    // Área do motorista: por enquanto só existe na demonstração (ver "Motorista" abaixo).
+    $("#menu-motorista").hidden = !MOTORISTA_DISPONIVEL;
+    $("#perfil-motorista").textContent = lerLocal(CHAVE_MOTORISTA, null) ? "Ativo" : "";
     atualizarPerfilConsentimento();
     atualizarCardPontos();
     atualizarPerfilConta();
@@ -2264,6 +2393,7 @@
     else if (p === "meus-pontos") abrirMeusPontos();
     else if (p === "conta") abrirConta(partes[1]);
     else if (p === "cupons") abrirCupons();
+    else if (p === "motorista") abrirMotorista();
     else abrirHome();
   }
 

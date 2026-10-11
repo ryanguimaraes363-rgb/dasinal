@@ -118,7 +118,8 @@
       semSinal: !st.ultimaFix,
       enviadas: st.enviadas,
       simulada: st.simulada,
-      retomada: st.retomada
+      retomada: st.retomada,
+      motorista: st.motorista
     };
   }
 
@@ -302,7 +303,7 @@
         cb(null, {
           tipo: "fim", motivo: motivo, viagemId: v.viagemId, linhaId: v.linhaId, linhaNumero: v.linhaNumero,
           inicio: v.inicio, duracaoMs: Date.now() - v.inicio, enviadas: v.enviadas,
-          validada: !!(v.situacao && v.situacao.validada),
+          validada: !!(v.situacao && v.situacao.validada), motorista: !!v.motorista,
           // Última situação calculada pelo estimador (segundos válidos, maior grupo...).
           situacao: v.situacao
         });
@@ -314,7 +315,7 @@
     return {
       viagemId: null, linhaId: linha.id, linhaNumero: linha.numero, inicio: Date.now(),
       // ligadoEm: quando o GPS foi ligado nesta abertura do app (numa viagem retomada, "inicio" é mais antigo).
-      ligadoEm: Date.now(), retomada: false,
+      ligadoEm: Date.now(), retomada: false, motorista: false,
       fila: [], ultimaGuardada: null, ultimaFix: null, ultimaLeitura: null, ultimoErro: null,
       ultimoEnvio: 0, enviando: false, enviadas: 0,
       movendo: true, situacao: null, onibus: null,
@@ -436,11 +437,12 @@
         if (!navigator.geolocation) { fim(); return Promise.reject({ codigo: "sem_suporte" }); }
         if (window.isSecureContext === false) { fim(); return Promise.reject({ codigo: "sem_https" }); }
         antecipado = st = novoEstado(linha, navigator.geolocation, false);
+        st.motorista = !!opcoes.motorista;
         st.watchId = navigator.geolocation.watchPosition(aoPosicao, aoErro, OPCOES_GPS);
         logGps("watchPosition chamado (viagem), id", st.watchId, "opções", JSON.stringify(OPCOES_GPS));
       }
 
-      return b.iniciar(linha, { versaoConsentimento: VERSAO_CONSENTIMENTO }).then(function (r) {
+      return b.iniciar(linha, { versaoConsentimento: VERSAO_CONSENTIMENTO, motorista: !!opcoes.motorista }).then(function (r) {
         if (antecipado) {
           // Terminou enquanto esperava o servidor (ex.: permissão negada): encerra lá também.
           if (st !== antecipado) {
@@ -454,6 +456,7 @@
           var fonte = gpsSimulado || navigator.geolocation;
           if (!fonte) { b.encerrar(r.viagemId, "sem_suporte"); throw { codigo: "sem_suporte" }; }
           st = novoEstado(linha, fonte, !!gpsSimulado);
+          st.motorista = !!opcoes.motorista;
           st.viagemId = r.viagemId;
           st.watchId = fonte.watchPosition(aoPosicao, aoErro, OPCOES_GPS);
           return comecar(b, linha);

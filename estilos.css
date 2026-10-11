@@ -965,3 +965,21 @@ body.com-jogo #avisos { bottom: auto; top: calc(64px + env(safe-area-inset-top))
 .convite-qr[hidden] { display: none; }
 .convite-qr svg { display: block; width: min(230px, 62vw); height: auto; }
 .modal-caixa .convite-link { font-weight: 800; color: var(--navy-900); overflow-wrap: anywhere; margin-bottom: .2rem; }
+/* ---------- Área do motorista ---------- */
+.motorista-card { padding: 1.2rem; display: grid; gap: .8rem; margin-bottom: 1rem; }
+.motorista-card h2 { font-size: 1.35rem; font-weight: 900; margin: 0; }
+.motorista-card p { margin: 0; color: var(--texto-2); line-height: 1.45; }
+.motorista-card label { font-weight: 800; font-size: .9rem; color: var(--navy-900); }
+.motorista-card input, .motorista-card select { width: 100%; height: 52px; border-radius: 12px; border: 1.5px solid var(--borda); padding: 0 .9rem; background: #fff; font-size: 1.05rem; font-weight: 700; }
+.motorista-form { display: grid; gap: .6rem; }
+.motorista-lista { margin: 0; padding-left: 1.1rem; color: var(--texto-2); line-height: 1.45; display: grid; gap: .35rem; }
+.motorista-iniciar { min-height: 64px; font-size: 1.2rem; }
+.motorista-card.em-turno { border: 2px solid var(--verde); text-align: center; justify-items: center; }
+.motorista-card.em-turno h2 { font-size: 2rem; }
+.motorista-vivo { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .8rem; border-radius: 99px; background: var(--verde-claro); color: var(--verde); font-weight: 900; font-size: .9rem; }
+.motorista-card .motorista-status { color: var(--texto); font-weight: 800; font-size: 1.05rem; }
+.motorista-card .motorista-tempo { font-weight: 700; }
+.motorista-aviso { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .7rem .8rem; border-radius: 12px; background: var(--amarelo-claro); color: var(--navy-900) !important; font-weight: 800; font-size: .92rem; }
+.motorista-numeros { grid-template-columns: 1fr 1fr; text-align: center; }
+.motorista-numeros strong { display: block; font-size: 1.8rem; font-weight: 900; color: var(--navy-900); line-height: 1.1; }
+.motorista-numeros span { font-size: .82rem; color: var(--texto-2); font-weight: 700; }
