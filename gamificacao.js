@@ -11,7 +11,7 @@
   Interface: DaSinal.pontos
     resumo()                    Promise<{ pontosTotal, nivel, viagensValidadas, minutos, confiabilidade,
                                           semana, conquistas[], historico[], perfil }>
-    ranking()                   Promise<[{ posicao, apelido, pontos, voce, nivel: { nivel, nome } | null }]>
+    ranking(periodo)            ("semana" | "mes") Promise<[{ posicao, apelido, pontos, voce, nivel: { nivel, nome } | null }]>
     atualizarPerfil(apelido, aparece)   Promise (apelido público e aparecer no ranking)
     apagar()                    Promise (junto com "Excluir meus dados")
     aoMudar(cb)                 cb({ tipo: "pontuada" | "nao_pontuada", ... }) quando uma viagem é pontuada
@@ -93,13 +93,18 @@
         perfil: d.perfil
       });
     },
-    ranking: function () {
+    // periodo: "semana" (padrão) ou "mes"
+    ranking: function (periodo) {
+      var mes = periodo === "mes";
       return demo.resumo().then(function (r) {
         var lista = RANKING_DEMO.map(function (p) {
-          return { apelido: p[0], pontos: p[1], voce: false, nivel: nivelPorNumero(P.nivelDe(p[2]).nivel) };
+          return { apelido: p[0], pontos: mes ? p[1] * 4 : p[1], voce: false, nivel: nivelPorNumero(P.nivelDe(p[2]).nivel) };
         });
         if (r.perfil.aparece && r.perfil.apelido) {
-          lista.push({ apelido: r.perfil.apelido, pontos: r.semana, voce: true, nivel: nivelPorNumero(r.nivel.nivel) });
+          var d = ler(), agora = new Date(Date.now() - 3 * 3600000);
+          var desdeMes = Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1) + 3 * 3600000;
+          var pontosMes = d.historico.filter(function (h) { return h.em >= desdeMes; }).reduce(function (s, h) { return s + h.pontos; }, 0);
+          lista.push({ apelido: r.perfil.apelido, pontos: mes ? pontosMes : r.semana, voce: true, nivel: nivelPorNumero(r.nivel.nivel) });
         }
         lista.sort(function (a, b) { return b.pontos - a.pontos; });
         return lista.map(function (p, i) { return Object.assign({ posicao: i + 1 }, p); });
@@ -208,8 +213,8 @@
         });
       });
     },
-    ranking: function () {
-      return rpc("ranking_semanal").then(function (lista) {
+    ranking: function (periodo) {
+      return rpc(periodo === "mes" ? "ranking_mensal" : "ranking_semanal").then(function (lista) {
         return (lista || []).map(function (p) {
           return { posicao: p.posicao, apelido: p.apelido, pontos: p.pontos, voce: !!p.voce, nivel: nivelPorNumero(p.nivel) };
         });

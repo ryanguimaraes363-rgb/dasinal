@@ -1656,10 +1656,11 @@
     var versao = mostrarTela("meus-pontos");
     var caixa = $("#meus-pontos-conteudo");
     if (!caixa.childElementCount) caixa.replaceChildren(el("p", { class: "vazio", text: "Carregando…" }));
-    Promise.all([S.pontos.resumo(), S.pontos.ranking().catch(function () { return null; }),
-      S.conta.estado().catch(function () { return { tipo: "nenhuma" }; })]).then(function (r) {
+    Promise.all([S.pontos.resumo(), S.pontos.ranking("semana").catch(function () { return null; }),
+      S.conta.estado().catch(function () { return { tipo: "nenhuma" }; }),
+      S.pontos.ranking("mes").catch(function () { return null; })]).then(function (r) {
       if (versao !== versaoTela) return;
-      desenharMeusPontos(r[0], r[1]);
+      desenharMeusPontos(r[0], { semana: r[1], mes: r[3] });
       // Trocar pontos por cupons (logo abaixo do nível).
       var nivelCard = caixa.querySelector(".nivel-card");
       var cupons = el("a", { class: "card conta-chamada cupons-chamada", href: "#/cupons" },
@@ -1685,7 +1686,9 @@
     return el("div", {}, el("strong", { text: String(valor) }), el("small", { text: rotulo }));
   }
 
-  function desenharMeusPontos(res, ranking) {
+  var periodoRanking = "semana"; // aba escolhida no ranking: "semana" ou "mes"
+
+  function desenharMeusPontos(res, rankings) {
     var n = res.nivel;
     var R = window.DaSinalPontos.REGRAS;
 
@@ -1750,11 +1753,11 @@
       });
     });
 
-    var lista;
-    if (ranking === null) lista = el("p", { class: "vazio", text: "Não foi possível carregar o ranking agora." });
-    else if (!ranking.length) lista = el("p", { class: "vazio", text: "Ninguém no ranking ainda nesta semana." });
-    else {
-      lista = el("ol", { class: "ranking" });
+    // Lista do ranking (semana ou mês), trocada pelas abas sem recarregar a tela.
+    function listaRanking(ranking, periodo) {
+      if (ranking === null || ranking === undefined) return el("p", { class: "vazio", text: "Não foi possível carregar o ranking agora." });
+      if (!ranking.length) return el("p", { class: "vazio", text: periodo === "mes" ? "Ninguém no ranking ainda neste mês." : "Ninguém no ranking ainda nesta semana." });
+      var ol = el("ol", { class: "ranking" });
       ranking.slice(0, 20).forEach(function (p) {
         // Nome e, embaixo, o nível da pessoa (o que ela já conquistou no total).
         var quem = el("span", { class: "ranking-quem" },
@@ -1762,12 +1765,28 @@
         if (p.nivel) {
           quem.append(el("span", { class: "ranking-nivel nivel-" + p.nivel.nivel, text: "Nível " + p.nivel.nivel + " · " + p.nivel.nome }));
         }
-        lista.append(el("li", { class: p.voce ? "voce" : "" },
+        ol.append(el("li", { class: p.voce ? "voce" : "" },
           el("span", { class: "ranking-pos", text: p.posicao + "º" }),
           quem,
           el("strong", { text: p.pontos + " pts" })));
       });
+      return ol;
     }
+    var caixaLista = el("div", { class: "ranking-lista" });
+    var abaSemana = el("button", { type: "button", class: "ranking-aba", role: "tab", text: "Semana" });
+    var abaMes = el("button", { type: "button", class: "ranking-aba", role: "tab", text: "Mês" });
+    var tituloRanking = el("h2", {});
+    function mostrarPeriodo(periodo) {
+      periodoRanking = periodo;
+      abaSemana.setAttribute("aria-selected", String(periodo === "semana"));
+      abaMes.setAttribute("aria-selected", String(periodo === "mes"));
+      tituloRanking.textContent = periodo === "mes" ? "Ranking do mês" : "Ranking da semana";
+      caixaLista.replaceChildren(listaRanking(rankings[periodo], periodo));
+    }
+    abaSemana.addEventListener("click", function () { mostrarPeriodo("semana"); });
+    abaMes.addEventListener("click", function () { mostrarPeriodo("mes"); });
+    var abas = el("div", { class: "abas ranking-abas", role: "tablist", "aria-label": "Período do ranking" }, abaSemana, abaMes);
+    mostrarPeriodo(periodoRanking);
 
     // Histórico, agrupado por viagem
     var grupos = [];
@@ -1796,12 +1815,13 @@
       regras,
       el("div", { class: "secao-titulo" }, el("h2", { text: "Conquistas" }), el("span", { class: "contador", text: obtidas + " de " + res.conquistas.length })),
       conquistas,
-      el("div", { class: "secao-titulo" }, el("h2", { text: "Ranking da semana" })),
+      el("div", { class: "secao-titulo" }, tituloRanking),
       el("div", { class: "card ranking-card" },
         form,
         el("p", { class: "nota", text: "O ranking mostra só o apelido que você escolher, e só se você quiser. Nenhuma localização aparece." +
           (S.pontos.noServidor ? "" : " Nesta demonstração, os outros participantes são fictícios.") }),
-        lista),
+        abas,
+        caixaLista),
       el("div", { class: "secao-titulo" }, el("h2", { text: "Histórico de pontos" })),
       historico);
   }

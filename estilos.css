@@ -233,6 +233,8 @@ h3 { font-size: 1rem; }
   border: none; background: transparent; padding: .5rem 1.1rem; border-radius: 9px; font-weight: 800; color: var(--texto-2); font-size: .92rem;
 }
 .abas button[aria-selected="true"] { background: var(--navy-900); color: #fff; }
+/* Abas Semana / Mês dentro do cartão do ranking */
+.ranking-abas { background: #eef2f6; box-shadow: none; margin: .9rem 0 .6rem; }
 
 .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
 .item-linha {
