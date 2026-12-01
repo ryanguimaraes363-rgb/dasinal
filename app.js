@@ -1998,7 +1998,8 @@
   }
 
   function desenharEntrar(pontos) {
-    var usuario = entrada("text", "ct-usuario", { maxlength: "20", autocomplete: "username" });
+    // maxlength maior: quem tem conta com e-mail de verdade digita o e-mail aqui.
+    var usuario = entrada("text", "ct-usuario", { maxlength: "80", autocomplete: "username" });
     var senha = entrada("password", "ct-senha", { maxlength: "72", autocomplete: "current-password", "data-senha": "" });
     var form = formulario([
       campo("Usuário", usuario),

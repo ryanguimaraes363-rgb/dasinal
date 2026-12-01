@@ -50,6 +50,13 @@
 
   function emailDe(u) { return normalizar(u) + "@" + DOMINIO; }
 
+  // Para ENTRAR: quem digitar um e-mail completo (contas antigas, criadas com
+  // e-mail de verdade, como a do administrador) entra com ele como está.
+  function emailParaEntrar(u) {
+    var t = String(u || "").trim();
+    return t.indexOf("@") > 0 ? t.toLowerCase() : emailDe(t);
+  }
+
   function usuarioDe(email) {
     var e = String(email || "").toLowerCase();
     var fim = "@" + DOMINIO;
@@ -205,7 +212,7 @@
       }, function (e) { throw e && e.codigo ? e : erro(codigoDoErro(e)); });
     },
     entrar: function (usuario, senha) {
-      return client.auth.signInWithPassword({ email: emailDe(usuario), password: String(senha || "") }).then(function (r) {
+      return client.auth.signInWithPassword({ email: emailParaEntrar(usuario), password: String(senha || "") }).then(function (r) {
         if (r.error) throw erro(codigoDoErro(r.error));
         notificar();
       });
